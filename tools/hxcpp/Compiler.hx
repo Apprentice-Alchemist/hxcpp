@@ -132,15 +132,18 @@ class Compiler
       return prefix;
    }
 
-   function addIdentity(ext:String,ioArgs:Array<String>)
-   {
-      var lang = switch ext {
+   function detectLang(ext: String): Null<Language> {
+      return switch ext {
          case "c": C;
          case "m": ObjC;
          case "mm": ObjCxx;
          case "cpp", "c++", "cc", "cxx": Cxx;
          default: null;
-      }
+      };
+   }
+
+   function addIdentity(lang: Language, header: Bool = false, ioArgs:Array<String>)
+   {
       if (mAddGCCIdentity)
       {
          var identity = switch (lang)
@@ -153,6 +156,9 @@ class Compiler
          }
          if (identity!="")
          {
+            if (header) {
+               identity += "-header";
+            }
             ioArgs.push("-x");
             ioArgs.push(identity);
          }
@@ -246,8 +252,9 @@ class Compiler
          Log.error("Unkown extension for " + inFile.mName);
 
 
-      var lang = addIdentity(ext,args);
+      var lang = detectLang(ext);
       if (lang != null) {
+         addIdentity(lang, args);
          addStandard(lang, inFile, args);
       }
       var allowPch = false;
@@ -258,16 +265,18 @@ class Compiler
          args = args.concat(mNvccFlags);
       else if (isRc)
          args = args.concat(mRcFlags);
-      else if (ext=="c")
-         args = args.concat(mCFlags);
-      else if (ext=="m")
-         args = args.concat(mOBJCFlags);
-      else if (ext=="mm")
-         args = args.concat(mMMFlags);
-      else if (ext=="cpp" || ext=="c++" || ext=="cc")
-      {
-         allowPch = true;
-         args = args.concat(mCPPFlags);
+      else if (lang != null) {
+         switch (lang) {
+            case C:
+               args = args.concat(mCFlags);
+            case ObjC:
+               args = args.concat(mOBJCFlags);
+            case ObjCxx:
+               args = args.concat(mMMFlags);
+            case Cxx:
+               allowPch = true;
+               args = args.concat(mCPPFlags);
+         }
       }
 
       if (isRc || inFile.getTags()!=inFile.mGroup.getTags())
@@ -594,7 +603,10 @@ class Compiler
       for(flag in mFlags)
          flag.add(args,tags);
 
-      return  args.concat( mCPPFlags );
+      addIdentity(Cxx, true, args);
+      addStandard(Cxx, inGroup, args);
+
+      return args.concat(mCPPFlags).concat(mPCHFlags);
    }
 
    public function getPchDir(inGroup:FileGroup)
@@ -629,10 +641,6 @@ class Compiler
           if (FileSystem.exists(pch_name) && (obj==null || FileSystem.exists(obj)) )
              return obj;
       }
-
-      args = args.concat( mPCHFlags );
-
-		addStandard(Cxx, inGroup, args);
 
       //Log.info("", "Make pch dir " + dir );
       PathManager.mkdir(dir);

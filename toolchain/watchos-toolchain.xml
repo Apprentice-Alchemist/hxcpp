@@ -20,10 +20,6 @@
     <flag value="arm64_32" if="HXCPP_ARM64_32"/>
   </section>
 
-
-  <pchflag value="-x" />
-  <pchflag value="c++-header" />
-
   <flag value="-g" />
 
   <flag value="-isysroot"/>

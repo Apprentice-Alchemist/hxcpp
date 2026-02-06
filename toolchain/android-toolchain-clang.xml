@@ -50,9 +50,6 @@
   <objdir value="obj/android${OBJEXT}${ARCH}" />
   <ext value=".obj"/>
 
-  <pchflag value="-x" />
-  <pchflag value="c++-header" />
-  
   <!-- Macros -->
   <flag value="-DANDROID=ANDROID"/>
   <flag value="-DHXCPP_CLANG"/>
